@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A simple, free browser-based planner for short-form video scripts.">
+  <title>Reel Script Studio</title>
+  <style>
+    :root { color-scheme: light; --ink:#172033; --muted:#64748b; --line:#dbe2ea; --accent:#6d4aff; --bg:#f5f7fb; }
+    * { box-sizing:border-box; }
+    body { margin:0; font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif; color:var(--ink); background:var(--bg); }
+    header { padding:32px 18px; color:white; background:linear-gradient(120deg,#342078,#7257ed); }
+    header, main { max-width:960px; margin:auto; }
+    header { max-width:none; }
+    .head-inner { max-width:960px; margin:auto; }
+    h1 { margin:0 0 6px; font-size:clamp(1.8rem,5vw,2.6rem); }
+    header p { margin:0; opacity:.9; }
+    main { padding:22px 16px 48px; }
+    .layout { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+    .panel { background:white; border:1px solid var(--line); border-radius:16px; padding:20px; box-shadow:0 8px 24px #18213a0a; }
+    h2 { margin:0 0 16px; font-size:1.2rem; }
+    label { display:block; margin:13px 0 6px; font-weight:650; font-size:.92rem; }
+    input, textarea, select { width:100%; padding:11px 12px; border:1px solid #cbd5e1; border-radius:9px; font:inherit; background:white; color:var(--ink); }
+    textarea { min-height:82px; resize:vertical; }
+    button { border:0; border-radius:9px; padding:11px 15px; font:inherit; font-weight:650; cursor:pointer; }
+    .primary { color:white; background:var(--accent); }
+    .secondary { color:var(--ink); background:#eef0f7; }
+    .actions { display:flex; flex-wrap:wrap; gap:9px; margin-top:17px; }
+    #output { min-height:350px; white-space:pre-wrap; background:#fafbff; border:1px dashed #cbd5e1; border-radius:10px; padding:14px; }
+    .hint { color:var(--muted); font-size:.88rem; }
+    footer { text-align:center; color:var(--muted); padding:18px; font-size:.85rem; }
+    @media (max-width:700px) { .layout { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <header><div class="head-inner">
+    <h1>Reel Script Studio</h1>
+    <p>A lightweight, free planner for short-form video scripts.</p>
+  </div></header>
+  <main>
+    <div class="layout">
+      <section class="panel">
+        <h2>Build your script</h2>
+        <label for="topic">Video topic</label>
+        <input id="topic" placeholder="Example: How UPI payments work">
+        <label for="audience">Target audience</label>
+        <input id="audience" placeholder="Example: Beginners in India">
+        <label for="hook">Opening hook</label>
+        <textarea id="hook" placeholder="Start with a surprising question or fact..."></textarea>
+        <label for="points">Main points (one per line)</label>
+        <textarea id="points" placeholder="First key point&#10;Second key point&#10;Third key point"></textarea>
+        <label for="cta">Call to action</label>
+        <input id="cta" placeholder="Example: Follow for more explainers">
+        <label for="duration">Target duration</label>
+        <select id="duration">
+          <option>30 seconds</option><option selected>45 seconds</option><option>60 seconds</option>
+        </select>
+        <div class="actions">
+          <button class="primary" id="generate">Generate outline</button>
+          <button class="secondary" id="clear">Clear</button>
+        </div>
+        <p class="hint">Your entries stay in this browser only. This tool does not send data to a server.</p>
+      </section>
+      <section class="panel">
+        <h2>Your script outline</h2>
+        <div id="output" aria-live="polite">Your outline will appear here. Fill in the topic and click “Generate outline”.</div>
+        <div class="actions">
+          <button class="primary" id="copy">Copy script</button>
+          <button class="secondary" id="download">Download .txt</button>
+        </div>
+        <p class="hint" id="status" role="status"></p>
+      </section>
+    </div>
+  </main>
+  <footer>Made for creators • Open source under the MIT License</footer>
+  <script>
+    const $ = id => document.getElementById(id);
+    let currentScript = "";
+    function buildScript() {
+      const topic = $("topic").value.trim();
+      if (!topic) { $("status").textContent = "Please enter a video topic first."; $("topic").focus(); return; }
+      const audience = $("audience").value.trim() || "General audience";
+      const hook = $("hook").value.trim() || "Open with a clear question about the topic.";
+      const points = $("points").value.split("\\n").map(x => x.trim()).filter(Boolean);
+      const cta = $("cta").value.trim() || "Invite viewers to follow for more.";
+      const duration = $("duration").value;
+      currentScript = [
+        `TOPIC: ${topic}`, `AUDIENCE: ${audience}`, `TARGET LENGTH: ${duration}`, "",
+        "1. HOOK (0–5 sec)", hook, "",
+        "2. MAIN EXPLANATION", ...(points.length ? points.map((p,i) => `${i+1}. ${p}`) : ["Add 2–4 key points in the form."]), "",
+        "3. CALL TO ACTION", cta, "",
+        "PRODUCTION CHECKLIST", "• Verify facts and numbers before publishing.",
+        "• Keep each idea clear and concise.", "• Add captions and check spelling.",
+        "• Use only media you have permission to use."
+      ].join("\\n");
+      $("output").textContent = currentScript;
+      $("status").textContent = "Outline generated.";
+    }
+    $("generate").addEventListener("click", buildScript);
+    $("clear").addEventListener("click", () => {
+      ["topic","audience","hook","points","cta"].forEach(id => $(id).value = "");
+      $("duration").value = "45 seconds";
+      currentScript = "";
+      $("output").textContent = "Your outline will appear here. Fill in the topic and click “Generate outline”.";
+      $("status").textContent = "Form cleared.";
+    });
+    $("copy").addEventListener("click", async () => {
+      if (!currentScript) { $("status").textContent = "Generate an outline first."; return; }
+      try { await navigator.clipboard.writeText(currentScript); $("status").textContent = "Copied to clipboard."; }
+      catch { $("status").textContent = "Clipboard access unavailable. Select and copy the outline manually."; }
+    });
+    $("download").addEventListener("click", () => {
+      if (!currentScript) { $("status").textContent = "Generate an outline first."; return; }
+      const blob = new Blob([currentScript], {type:"text/plain;charset=utf-8"});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a"); a.href = url; a.download = "reel-script.txt"; a.click();
+      URL.revokeObjectURL(url); $("status").textContent = "Text file downloaded.";
+    });
+  </script>
+</body>
+</html>
